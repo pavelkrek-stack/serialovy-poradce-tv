@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'cz.krejcik.serialy'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'cz.krejcik.serialy'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        poradce {
+            storeFile file('poradce.keystore')
+            storePassword 'poradce123'
+            keyAlias 'poradce'
+            keyPassword 'poradce123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.poradce
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
