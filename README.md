@@ -12,3 +12,8 @@ GitHub Actions při každém pushi do `main` sestaví podepsané APK a dá ho do
 `https://github.com/<uživatel>/<repo>/releases/latest/download/serialovy-poradce.apk`
 
 Adresa stránky je v `MainActivity.START_URL`.
+
+## Trailery
+Odkazy na YouTube (i zabalené v přesměrování) aplikace otevírá v aplikaci YouTube pro TV
+(`com.google.android.youtube.tv`) – vyhledávání traileru přes ACTION_SEARCH, ostatní přes ACTION_VIEW.
+Když YouTube aplikace chybí, otevře se odkaz uvnitř aplikace.

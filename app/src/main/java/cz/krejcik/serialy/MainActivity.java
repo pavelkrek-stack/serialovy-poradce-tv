@@ -1,6 +1,10 @@
 package cz.krejcik.serialy;
 
 import android.app.Activity;
+import android.app.SearchManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -69,6 +73,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri yt = youtubeUri(req.getUrl());
+                if (yt != null && openYoutube(yt)) return true;
                 String scheme = req.getUrl().getScheme();
                 // Webové odkazy (i ČSFD, přehraj.to) zůstávají v aplikaci; jiné (intent:, mailto:) ignorujeme.
                 return !("https".equals(scheme) || "http".equals(scheme));
@@ -86,6 +92,57 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state);
         else web.loadUrl(START_URL);
         web.requestFocus(View.FOCUS_DOWN);
+    }
+
+    static final String YT_TV = "com.google.android.youtube.tv";
+    static final String YT_MOBILE = "com.google.android.youtube";
+
+    /** Vrátí odkaz na YouTube – i když je zabalený v přesměrování (…?url=https://youtube.com/…). */
+    static Uri youtubeUri(Uri u) {
+        if (u == null) return null;
+        String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+        if (host.endsWith("youtube.com") || host.endsWith("youtu.be")) return u;
+        try {
+            for (String name : u.getQueryParameterNames()) {
+                String v = u.getQueryParameter(name);
+                if (v != null && v.startsWith("http")) {
+                    Uri inner = Uri.parse(v);
+                    String ih = inner.getHost() == null ? "" : inner.getHost().toLowerCase();
+                    if (ih.endsWith("youtube.com") || ih.endsWith("youtu.be")) return inner;
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** Otevře trailer v aplikaci YouTube na televizi; když to nejde, vrátí false a stránka se otevře uvnitř. */
+    private boolean openYoutube(Uri u) {
+        String q = null;
+        try { q = u.getQueryParameter("search_query"); } catch (Exception ignored) { }
+        if (q != null && !q.isEmpty()) {
+            Intent s = new Intent(Intent.ACTION_SEARCH);
+            s.setPackage(YT_TV);
+            s.putExtra(SearchManager.QUERY, q);
+            s.putExtra("query", q);
+            if (tryStart(s)) return true;
+        }
+        Intent v = new Intent(Intent.ACTION_VIEW, u);
+        v.setPackage(YT_TV);
+        if (tryStart(v)) return true;
+        v = new Intent(Intent.ACTION_VIEW, u);
+        v.setPackage(YT_MOBILE);
+        if (tryStart(v)) return true;
+        return false;
+    }
+
+    private boolean tryStart(Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
     }
 
     private void focusPage(long delay) {
